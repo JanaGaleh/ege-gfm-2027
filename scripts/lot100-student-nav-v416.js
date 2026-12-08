@@ -715,7 +715,8 @@ function installStudentDesign416(){
  const glyph=d=>{const n=D.createElementNS('http://www.w3.org/2000/svg','svg'),p=D.createElementNS(n.namespaceURI,'path');n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.7');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');n.append(p);return n};
  function nav(r,who){if(!safe()||uid()!==who||!routeValid(r)||st.busy)return;if(r===st.screen)return;go(r)}
  function button(label,fn,cls=''){const b=el('button',cls,label);b.type='button';b.addEventListener('click',fn);return b}
- function clear(){bar?.remove();bar=null;signature='';owner='';if(rootRef){delete rootRef.dataset.ma416;delete rootRef.dataset.ma416Density;delete rootRef.dataset.ma416Legacy}rootRef=null;toolsState=null}
+ function clearTools(){if(toolsState){for(const n of toolsState.rows)delete n.dataset.ma416Filtered;toolsState.ui.remove();toolsState=null}}
+ function clear(){clearTools();bar?.remove();bar=null;signature='';owner='';if(rootRef){delete rootRef.dataset.ma416;delete rootRef.dataset.ma416Density;delete rootRef.dataset.ma416Legacy}rootRef=null;toolsState=null}
  function build(root){
   const who=uid();const host=el('header','ma416-bar'),brand=button('MonAvenir',()=>nav('student-home',who),'ma416-brand'),links=el('nav','ma416-links');links.setAttribute('aria-label',tr('Navigation principale','Main navigation','القائمة الرئيسية'));
   for(const r of S.main.filter(a=>routeValid(a[0]))){const b=button('',()=>nav(r[0],who),'ma416-link');b.dataset.route=r[0];b.style.setProperty('--ma416-accent',r[4]);b.append(glyph(r[5]),el('span','',tr(r[1],r[2],r[3])));if(S.section(st.screen)===r[0])b.setAttribute('aria-current','page');links.append(b)}
@@ -731,21 +732,21 @@ function installStudentDesign416(){
   actions.append(more);host.append(brand,links,actions);return host;
  }
  function installTools(root,screen){
-  if(!['student-personal-hub','student-tools-hub','laboratory-hub'].includes(st.screen)||!screen)return;
-  const page=screen.querySelector('.ma-simple-page');if(!page)return;
+  if(!['student-personal-hub','student-tools-hub','laboratory-hub'].includes(st.screen)||!screen){clearTools();return}
+  const page=screen.querySelector('.ma-simple-page');if(!page){clearTools();return}
   const rows=[...page.querySelectorAll('.ma-simple-stack>button.ma-simple-row,.ma-simple-stack>button.ma-simple-tile,.ma-simple-stack>a.ma-simple-tile')];
-  if(!rows.length)return;
+  if(!rows.length){clearTools();return}
   // Retain every native tool node and handler. Only add search and family metadata.
   const sig=rows.map(n=>n.textContent).join('|');let ui=page.querySelector('.ma416-tool-filter');
-  if(ui?.dataset.sig===sig)return;
-  if(ui)ui.remove();
+  if(ui?.dataset.sig===sig&&toolsState?.ui===ui&&toolsState.rows.length===rows.length&&rows.every((n,i)=>n===toolsState.rows[i]))return;
+  clearTools();if(ui)ui.remove();
   ui=el('section','ma416-tool-filter');ui.dataset.sig=sig;
   const label=el('label','ma416-density');label.append(el('span','',tr('Rechercher un outil','Find a tool','البحث عن أداة')));const input=el('input');input.type='search';input.placeholder=tr('Nom ou fonction…','Name or function…','الاسم أو الوظيفة…');label.append(input);
   const family=el('select');family.setAttribute('aria-label',tr('Famille d’outils','Tool family','فئة الأدوات'));
   const names={math:tr('Calcul et mathématiques','Math and calculation','الحساب والرياضيات'),finance:tr('Gestion financière','Finance','الإدارة المالية'),science:tr('Sciences','Science','العلوم'),digital:tr('Informatique','Computing','المعلوماتية'),office:tr('Bureautique','Office tools','المكتب'),org:tr('Organisation','Organisation','التنظيم'),language:tr('Langues','Languages','اللغات'),school:tr('Préparation scolaire','School preparation','الاستعداد المدرسي'),other:tr('Autres','Other','أخرى')};
   const all=el('option','',tr('Toutes les familles','All families','كل الفئات'));all.value='';family.append(all);
   for(const k of [...new Set(rows.map(n=>S.toolFamily(n.textContent)))]){const o=el('option','',names[k]);o.value=k;family.append(o)}
-  const status=el('small','ma416-count');status.setAttribute('role','status');const filter=()=>{let count=0;const q=S.normalize(input.value);for(const n of rows){const match=(!family.value||S.toolFamily(n.textContent)===family.value)&&S.normalize(n.textContent).includes(q);if(match){delete n.dataset.ma416Filtered;count++}else n.dataset.ma416Filtered='1'}status.textContent=String(count)+' '+tr('accès disponibles','available links','روابط متاحة')};input.oninput=filter;family.onchange=filter;ui.append(label,family,status);const heading=page.querySelector('.ma-simple-heading');if(heading)heading.after(ui);else page.prepend(ui);filter();
+  const status=el('small','ma416-count');status.setAttribute('role','status');const filter=()=>{let count=0;const q=S.normalize(input.value);for(const n of rows){const match=(!family.value||S.toolFamily(n.textContent)===family.value)&&S.normalize(n.textContent).includes(q);if(match){delete n.dataset.ma416Filtered;count++}else n.dataset.ma416Filtered='1'}status.textContent=String(count)+' '+tr('accès disponibles','available links','روابط متاحة')};input.oninput=filter;family.onchange=filter;ui.append(label,family,status);const heading=page.querySelector('.ma-simple-heading');if(heading)heading.after(ui);else page.prepend(ui);toolsState={ui,rows};filter();
  }
  function run(){
   const root=D.getElementById('app');
@@ -754,7 +755,7 @@ function installStudentDesign416(){
   const screen=root.querySelector('.screen'),ege=root.querySelector('.ma-ege-native-page');
   if(!screen&&!ege){if(bar)bar.remove();bar=null;return}
   const next=[uid(),st.screen,lang(),S.eligible(profile()),root.querySelector('.app-header')?'header':'no-header'].join('|');
-  root.dataset.ma416='1';root.dataset.ma416Density=stored();
+  root.dataset.ma416='1';if(root.dataset.ma416Density!==stored())root.dataset.ma416Density=stored();
   if(!bar?.isConnected||signature!==next){bar?.remove();bar=build(root);root.prepend(bar);signature=next;delete root.dataset.ma416Legacy}
   if(root.dataset.ma410&&root.dataset.ma412Density!==root.dataset.ma416Density)root.dataset.ma412Density=root.dataset.ma416Density;
   installTools(root,screen);
