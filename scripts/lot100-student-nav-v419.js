@@ -9,7 +9,7 @@ const ma419Model=(function dashboardModel419(){
   for(const a of attempts){if(!a||a.student_id!==uid||!a.id||seen.has(a.id))continue;const ms=Date.parse(a.finished_at);if(!Number.isFinite(ms)||ms>now)continue;const d=map.get(day(ms));if(d){d.n++;seen.add(a.id)}}
   return days;
  };
- const resources=(catalogue,p)=>array(catalogue).filter(r=>r&&r.accessible===true&&r.eligible===true&&r.id&&String(r.title||'').trim()&&r.academic_level===(p.study_level||p.academic_level)&&r.series===(p.series||p.study_track)).sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+ const resources=(catalogue,p)=>!(p.study_level||p.academic_level)||!(p.series||p.study_track)?[]:array(catalogue).filter(r=>r&&r.accessible===true&&r.eligible===true&&r.id&&String(r.title||'').trim()&&r.academic_level===(p.study_level||p.academic_level)&&r.series===(p.series||p.study_track)).sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
  const fits=(available,height)=>Number.isFinite(available)&&Number.isFinite(height)&&height>0&&available>=height+4;
  const dashboard=r=>['student-home','student-subjects','student-guided','student-progress-hub','student-group','student-classroom','student-homework','student-shares','student-personal-hub','student-tools-hub','laboratory-hub','student-ege','student-dossiers','student-notices','student-challenge','ads-directory','student-group-tutoring','student-favorites','student-progress','student-learning','student-exams','student-help','profile'].includes(r);
  return {weekly,resources,fits,dashboard};
@@ -887,7 +887,7 @@ function sectionSummary416(root,screen){
   const route=st.screen,who=uid(),target=mobileTarget;
   if(!root.dataset.ma418Phone||!target||!ma419Model.dashboard(route)||!safe()||st.busy||root.dataset.ma416Legacy==='open'||D.querySelector('dialog[open]')||window.visualViewport?.scale>1.05){clearFill419();return}
   // Working documents, exams, editors and forms keep their original usable surface.
-  if(root.classList.contains('ma-ege-page-active')||!screen||screen.querySelector('form,textarea,[contenteditable=true],iframe,canvas')||screen.querySelector('input:not([type=search]):not([type=hidden]):not([type=checkbox]):not([type=radio])')){clearFill419();return}
+  if(root.classList.contains('ma-ege-page-active')||!screen||[...screen.querySelectorAll('form,textarea,[contenteditable=true],iframe,canvas,input:not([type=search]):not([type=hidden]):not([type=checkbox]):not([type=radio])')].some(visibleFlow419)){clearFill419();return}
   const host=route==='student-home'?screen.querySelector('.ma402-shell'):screen.querySelector('.ma-simple-page')||screen;
   if(!host||!target.contains(host)){clearFill419();return}
   if(fillHost419!==host||fillTarget419!==target){clearFill419();fillHost419=host;fillTarget419=target;if(typeof ResizeObserver==='function'){fillObserver419=new ResizeObserver(schedule);fillObserver419.observe(target);fillObserver419.observe(host)}}
@@ -896,6 +896,7 @@ function sectionSummary416(root,screen){
   const add=(k,title,detail,dest,subject='')=>{if(routeValid(dest)&&dest!==route&&title)blocks.push({k,title,detail,dest,subject})};
   const work=cache?.works?.[0],resource=cache?.resources?.[0];
   if(section==='student-group'&&work&&route!==work.route)add('work',work.title,(work.due<Date.now()?tr('Échéance dépassée','Overdue','انتهى الموعد'):tr('À rendre le','Due','الموعد'))+' '+new Date(work.due).toLocaleDateString(lang(),{timeZone:'Africa/Djibouti'}),work.route);
+  if(route==='student-home'&&cache?.works?.length>1){const w=cache.works.slice(1).find(a=>a.route===cache.works[0].route);if(w)add('work',w.title,(w.due<Date.now()?tr('Échéance dépassée','Overdue','انتهى الموعد'):tr('À rendre le','Due','الموعد'))+' '+new Date(w.due).toLocaleDateString(lang(),{timeZone:'Africa/Djibouti'}),w.route)}
   if(route==='student-home'&&cache?.weekly)blocks.push({k:'week',days:cache.weekly});
   if(route==='student-home'||section==='student-subjects'||section==='student-group'){
    if(resource&&route!=='student-learning')add('resource',resource.title,resource.subject||tr('Ressource accessible','Accessible resource','مورد متاح'),'student-learning',resource.subject);
@@ -903,6 +904,7 @@ function sectionSummary416(root,screen){
    if(section==='student-group'&&route!=='student-homework'&&!work)add('worklink',tr('Consulter mes travaux','View my assignments','عرض واجباتي'),tr('Vérifier les consignes et échéances','Check instructions and deadlines','تحقق من التعليمات والمواعيد'),'student-homework');
    if(section==='student-subjects'&&route!=='student-progress-hub')add('revision',tr('Mon cahier de révision','My revision notebook','دفتر المراجعة'),tr('Préparer ou revoir mes fiches','Prepare or review my cards','إعداد أو مراجعة البطاقات'),'student-progress-hub');
   }
+  if(route==='student-home'&&cache?.weekly?.every(d=>d.n===0))add('practice',tr('Commencer un exercice guidé','Start a guided exercise','ابدأ تمريناً موجهاً'),tr('S’entraîner à son rythme','Practise at your own pace','تدرّب حسب وتيرتك'),'student-guided');
   if(section==='student-personal-hub'){
    const rows=[...host.querySelectorAll('.ma-simple-stack>button.ma-simple-row,.ma-simple-stack>button.ma-simple-tile,.ma-simple-stack>a.ma-simple-tile')].filter(n=>visibleFlow419(n));
    if(rows.length&&route==='student-personal-hub'&&!rows.some(n=>/laboratoire|digital lab|المختبر/i.test(n.textContent)))add('lab',tr('Laboratoire numérique','Digital lab','المختبر الرقمي'),tr('Accéder aux outils de pratique','Open practice tools','فتح أدوات التدريب'),'student-tools-hub');
