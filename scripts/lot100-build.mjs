@@ -46,61 +46,95 @@ function replaceGpsAsset(raw){
   return raw.slice(0,m.index)+m[1]+JSON.stringify(patchGps(JSON.parse(m[2])))+raw.slice(m.index+m[0].length);
 }
 
+function lot100Model(){
+ const labels={fr:{home:'Accueil',learn:'Apprentissage',classes:'Mes classes',tools:'Outils',ege:'EGE',courses:'Cours',exercises:'Exercices',revisions:'Révisions',exams:'Examens',groups:'Classes',resources:'Ressources',works:'Travaux',results:'Résultats',services:'Mon espace et services',profile:'Profil et paramètres',notices:'Notifications',resume:'Reprendre mon dernier espace',search:'Rechercher',errors:'Mon cahier d’erreurs',none:'Aucune difficulté enregistrée sur cet appareil.',review:'Révisé',local:'Enregistré sur cet appareil uniquement.',failure:'Enregistrement local impossible.',lab:'Laboratoire numérique',calc:'Calculatrice scientifique',bac:'Calculateur BAC',table:'Travaux pratiques de tableur',all:'Tous les outils et services existants'},
+ en:{home:'Home',learn:'Learning',classes:'My classes',tools:'Tools',ege:'EGE',courses:'Courses',exercises:'Exercises',revisions:'Revision',exams:'Exams',groups:'Classes',resources:'Resources',works:'Assignments',results:'Results',services:'My space and services',profile:'Profile and settings',notices:'Notifications',resume:'Resume last space',search:'Search',errors:'My revision notebook',none:'No difficulties saved on this device.',review:'Reviewed',local:'Saved on this device only.',failure:'Local save failed.',lab:'Digital laboratory',calc:'Scientific calculator',bac:'BAC calculator',table:'Spreadsheet practical work',all:'Existing tools and services'},
+ ar:{home:'الرئيسية',learn:'التعلم',classes:'صفوفي',tools:'الأدوات',ege:'EGE',courses:'الدروس',exercises:'التمارين',revisions:'المراجعة',exams:'الاختبارات',groups:'الصفوف',resources:'الموارد',works:'الواجبات',results:'النتائج',services:'مساحتي والخدمات',profile:'الملف والإعدادات',notices:'الإشعارات',resume:'متابعة المساحة السابقة',search:'بحث',errors:'دفتر الأخطاء',none:'لا توجد صعوبات محفوظة على هذا الجهاز.',review:'تمت المراجعة',local:'محفوظ على هذا الجهاز فقط.',failure:'تعذر الحفظ المحلي.',lab:'المختبر الرقمي',calc:'الآلة الحاسبة العلمية',bac:'حاسبة البكالوريا',table:'تطبيقات الجداول',all:'الأدوات والخدمات الموجودة'}};
+ const groups={E02:[['courses','student-subjects'],['exercises','student-guided'],['revisions','student-progress-hub'],['exams','student-exams']],E03:[['groups','student-group'],['resources','student-learning'],['works','student-shares'],['results','student-classroom']]};
+ const main=[['E01','home','student-home'],['E02','learn','student-subjects'],['E03','classes','student-group'],['E04','tools','student-personal-hub'],['E05','ege','student-ege']];
+ const normalize=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase().trim().replace(/\s+/g,' ');
+ const search=(s,q)=>normalize(q).split(' ').filter(Boolean).every(w=>normalize(s).includes(w));
+ const canEge=p=>(p.study_level||p.academic_level)==='Terminale'&&['GFM','OGRH','IAG'].includes(p.series||p.study_track);
+ const allowed=(s,p,hasRoute)=>typeof s==='string'&&hasRoute(s)&&(s!=='student-ege'||canEge(p));
+ const findGroup=route=>Object.entries(groups).find(([,tabs])=>tabs.some(t=>t[1]===route))?.[0]||main.find(m=>m[2]===route)?.[0]||null;
+ const reviewNext=(item,now)=>{const old=Number.isFinite(Number(item.step))?Math.max(0,Math.min(3,Math.trunc(Number(item.step)))):0;const step=Math.min(3,old+1);return {...item,step,next:new Date(now+[2,7,21,30][step]*86400000).toISOString()}};
+ return {labels,groups,main,search,canEge,allowed,findGroup,reviewNext};
+}
 function nativeShell(){
-  'use strict';
-  const routes=[['student-home','Accueil','#2563ab','M3 10l9-7 9 7v10h-6v-7H9v7H3z'],['student-subjects','Apprentissage','#14836b','M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3z'],['student-group','Mes classes','#7c3aed','M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6m8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20v-3c0-4 12-4 12 0v3m2-6c3 0 6 1 6 4v2'],['student-tools-hub','Outils','#0e7490','M14 6l4-4 4 4-4 4-3-1-9 11-4-4 11-9z'],['student-ege','EGE','#b45309','M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7']];
-  const hubs=new Set([...routes.map(r=>r[0]),'student-personal-hub']);
-  const el=(t,txt)=>{const e=document.createElement(t);if(txt)e.textContent=txt;return e};
-  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches=(v,q)=>norm(q).every(x=>norm(v).join(' ').includes(x));
-  let queued=false;
-  function renderShell(){
-    if(typeof st==='undefined'||typeof go!=='function')return;
-    const root=document.getElementById('app');if(!root)return;
-    const p=st.profile||{},safe=st.role==='eleve'&&st.user?.id&&st.loaded&&!st.pendingPasswordReset&&!!p.avatar_path&&!window.EGEAccount?.blocked?.(p)&&!window.EGEAccount?.incomplete?.(p,st.role)&&hubs.has(st.screen);
-    if(!safe){delete root.dataset.lot100;root.querySelector(':scope > .lot100-menu')?.remove();return}
-    root.dataset.lot100=st.screen;
-    const canEge=(p.study_level||p.academic_level)==='Terminale'&&['GFM','OGRH','IAG'].includes(p.series||p.study_track);
-    let d=root.querySelector(':scope > .lot100-menu');const signature=st.screen+':'+canEge;
-    if(!d||d.dataset.signature!==signature){
-      d?.remove();d=el('details');d.className='lot100-menu';d.dataset.signature=signature;
-      const summary=el('summary');summary.setAttribute('aria-label','Navigation principale');const lines=el('span');lines.className='lot100-lines';lines.setAttribute('aria-hidden','true');summary.append(lines,el('span','MonAvenir'));d.append(summary);
-      const n=el('nav');n.setAttribute('aria-label','Espaces élève');
-      for(const [route,label,color,path] of routes){if(route==='student-ege'&&!canEge)continue;const b=el('button');b.type='button';b.style.color=color;const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');const x=document.createElementNS(s.namespaceURI,'path');x.setAttribute('d',path);x.setAttribute('fill','none');x.setAttribute('stroke','currentColor');x.setAttribute('stroke-width','1.6');x.setAttribute('stroke-linejoin','round');x.setAttribute('stroke-linecap','round');s.append(x);b.append(s,el('span',label));if(st.screen===route)b.setAttribute('aria-current','page');b.addEventListener('click',()=>{d.open=false;go(route)});n.append(b)}
-      const more=el('button','Mon espace et services existants');more.type='button';more.addEventListener('click',()=>{d.open=false;go('student-personal-hub')});n.append(more);d.append(n);root.prepend(d);
-    }
-    const grid=st.screen==='student-subjects'?root.querySelector('.ma-simple-subject-grid'):null;
-    if(grid&&!root.querySelector('input[type=search]')&&!grid.previousElementSibling?.matches('.lot100-filter')){
-      const filter=el('details');filter.className='lot100-filter';filter.append(el('summary','Rechercher une matière'));const field=el('input');field.type='search';field.placeholder='Matière…';field.setAttribute('aria-label','Rechercher une matière');filter.append(field);grid.before(filter);field.addEventListener('input',()=>{for(const item of grid.children)item.classList.toggle('lot100-filter-hidden',!matches(item.textContent,field.value))});
-    }
-  }
-  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;try{renderShell()}catch(e){console.warn('Lot100 navigation',e.message)}})}
-  const css=`#app[data-lot100]{background:#fff!important;--canvas:#fff;--shadow:none}
-#app[data-lot100] .lot100-menu{margin:0 0 8px;padding:6px 12px;background:#fff;position:relative;z-index:5}
-#app[data-lot100] .lot100-menu summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;font-weight:650;color:#17334f;min-height:36px}
-#app[data-lot100] .lot100-menu summary::-webkit-details-marker{display:none}
-#app[data-lot100] .lot100-lines{width:24px;height:20px;position:relative;display:block}
-#app[data-lot100] .lot100-lines:before,#app[data-lot100] .lot100-lines:after{content:"";position:absolute;left:1px;height:2px;background:currentColor;border-radius:2px;top:5px;width:22px}
-#app[data-lot100] .lot100-lines:after{top:13px;width:15px}
-#app[data-lot100] .lot100-menu nav{display:flex;flex-wrap:wrap;gap:4px;padding:5px 0}
-#app[data-lot100] .lot100-menu nav button{display:inline-flex;align-items:center;gap:6px;padding:8px;min-height:44px;border:0;border-radius:0;background:none;box-shadow:none;font:inherit;font-size:13px}
-#app[data-lot100] .lot100-menu nav button[aria-current=page]{text-decoration:underline;text-underline-offset:6px;font-weight:650}
-#app[data-lot100] .lot100-menu svg{width:21px;height:21px;flex:none}
-#app[data-lot100=student-home] .ma-bento-student-home-grid>button[data-to]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:70px!important;max-height:none!important}
-#app[data-lot100=student-home] .ma-bento-student-home-grid>button[data-to]:focus-visible,#app[data-lot100] .lot100-menu button:focus-visible{outline:2px solid #2563ab;outline-offset:2px}
-#app[data-lot100] .lot100-filter{padding:6px 12px}#app[data-lot100] .lot100-filter input{width:100%;font-size:16px;margin-top:8px}
-#app[data-lot100] .lot100-filter-hidden{display:none!important}
-@media(max-width:640px){#app[data-lot100] .lot100-menu nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#app[data-lot100] .lot100-menu nav button{text-align:start}}
-@media(prefers-reduced-motion:reduce){#app[data-lot100] .lot100-menu *{scroll-behavior:auto!important}}`;
-  if(!document.getElementById('lot100-css')){const style=el('style');style.id='lot100-css';style.textContent=css;document.head.append(style)}
-  const root=document.getElementById('app');if(root)new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
-  document.addEventListener('click',schedule);window.addEventListener('pageshow',schedule);schedule();
+ 'use strict';
+ const m=lot100Model(),el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n},colors={E01:'#2563ab',E02:'#14836b',E03:'#7c3aed',E04:'#0e7490',E05:'#b45309'};
+ const paths={E01:'M3 10l9-7 9 7v10h-6v-7H9v7H3z',E02:'M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3z',E03:'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6m8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6M2 20v-3c0-4 12-4 12 0v3m2-6c3 0 6 1 6 4v2',E04:'M14 6l4-4 4 4-4 4-3-1-9 11-4-4 11-9z',E05:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7'};
+ const lang=()=>String(window.MBLang?.get?.()||document.documentElement.lang||'fr').slice(0,2),tr=k=>(m.labels[lang()]||m.labels.fr)[k]||k;
+ const hasRoute=r=>typeof screenList!=='undefined'&&Array.isArray(screenList)&&screenList.some(x=>x[0]===r);
+ const profile=()=>st.profile||{},uid=()=>String(st.user?.id||'');
+ let owner='',ctx=null,pending=false;
+ const eligible=()=>typeof st!=='undefined'&&typeof go==='function'&&st.role==='eleve'&&!!uid()&&st.loaded&&!st.busy&&!st.pendingPasswordReset&&!!profile().avatar_path&&!!window.EGEAccount&&!window.EGEAccount.blocked(profile())&&!window.EGEAccount.incomplete(profile(),st.role);
+ const key=()=>`lot100:${uid()}:last-space`;
+ function goSafe(r,group){if(!eligible()||!m.allowed(r,profile(),hasRoute))return;ctx=group||m.findGroup(r);go(r)}
+ function button(text,action,klass){const b=el('button',text);b.type='button';if(klass)b.className=klass;b.addEventListener('click',action);return b}
+ function glyph(id){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(s.namespaceURI,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',paths[id]);p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.6');p.setAttribute('stroke-linejoin','round');s.append(p);return s}
+ function remember(r){if(r==='student-home'||!m.findGroup(r)||!m.allowed(r,profile(),hasRoute))return;try{sessionStorage.setItem(key(),r)}catch(_){}}
+ function prior(){try{const r=sessionStorage.getItem(key());return m.findGroup(r)&&m.allowed(r,profile(),hasRoute)?r:null}catch(_){return null}}
+ function reviewPanel(){
+  const panel=el('section');panel.className='lot100-panel lot100-reviews';panel.append(el('h2',tr('errors')),el('p',tr('local')));
+  const body=el('div'),status=el('p');status.setAttribute('role','status');panel.append(body,status);
+  const user=uid(),storageKey='maw309:'+user+':revisions';
+  const read=()=>{try{const v=JSON.parse(localStorage.getItem(storageKey)||'[]');return Array.isArray(v)?v.slice(0,100):[]}catch(_){return []}};
+  function refresh(){body.replaceChildren();const items=read();if(!items.length){body.append(el('p',tr('none')));return}for(const item of items){if(!item||typeof item!=='object'||!item.id)continue;const row=el('section');row.className='lot100-review';row.append(el('strong',String(item.title||'').slice(0,140)),el('p',String(item.note||'').slice(0,300)));const d=new Date(item.next);if(!Number.isNaN(d.getTime()))row.append(el('small',d.toLocaleDateString(lang())));row.append(button(tr('review'),()=>{if(!eligible()||uid()!==user)return;try{const fresh=read();const next=fresh.map(x=>x&&x.id===item.id?m.reviewNext(x,Date.now()):x);localStorage.setItem(storageKey,JSON.stringify(next));status.textContent=tr('local');refresh()}catch(_){status.textContent=tr('failure')}}));body.append(row)}}
+  refresh();return panel;
+ }
+ function toolPanel(){const panel=el('section');panel.className='lot100-panel lot100-tools';panel.append(el('h2',tr('tools')));
+ const items=[['calc','student-calculator'],['lab','student-tools-hub'],['bac','student-simulator']];
+ for(const [name,r] of items){if(name==='bac'&&!['Terminale','Première'].includes(profile().study_level||profile().academic_level))continue;if(hasRoute(r))panel.append(button(tr(name),()=>goSafe(r,'E04')))}
+ const a=el('a',tr('table'));a.href='/tp-tableur.html';panel.append(a);return panel}
+ function clear(root){delete root.dataset.lot100;for(const n of root.querySelectorAll(':scope > .lot100-frame,:scope > .lot100-panel'))n.remove()}
+ function renderShell(){
+  if(typeof st==='undefined')return;const root=document.getElementById('app');if(!root)return;
+  if(!eligible()){clear(root);owner='';ctx=null;return}
+  if(owner!==uid()){clear(root);owner=uid();ctx=null}
+  const route=st.screen,group=m.findGroup(route);
+  if(!group){clear(root);return}
+  ctx=group;root.dataset.lot100=group;remember(route);
+  const sig=[owner,route,lang(),m.canEge(profile()),prior()].join('|');
+  const old=root.querySelector(':scope > .lot100-frame');if(old?.dataset.signature===sig)return;
+  old?.remove();for(const n of root.querySelectorAll(':scope > .lot100-panel'))n.remove();
+  const frame=el('div');frame.className='lot100-frame';frame.dataset.signature=sig;
+  const head=el('header');head.className='lot100-head';const menu=el('details');menu.className='lot100-menu';
+  const summary=el('summary');summary.setAttribute('aria-label',tr('services'));const lines=el('span');lines.className='lot100-lines';lines.setAttribute('aria-hidden','true');summary.append(lines);menu.append(summary);
+  const nav=el('nav');nav.setAttribute('aria-label','MonAvenir');for(const [id,label,r] of m.main){if(!m.allowed(r,profile(),hasRoute))continue;const b=button('',()=>{menu.open=false;goSafe(r,id)});b.style.color=colors[id];b.append(glyph(id),el('span',tr(label)));if(id===group)b.setAttribute('aria-current','page');nav.append(b)}menu.append(nav);
+  const title=el('strong',tr(m.main.find(x=>x[0]===group)?.[1]||'home'));const more=el('details');more.className='lot100-more';const dots=el('summary','⋮');dots.setAttribute('aria-label',tr('services'));more.append(dots);
+  for(const [label,r] of [['profile','profile'],['notices','student-notices'],['services','student-personal-hub']])if(hasRoute(r))more.append(button(tr(label),()=>{more.open=false;goSafe(r)}));
+  head.append(menu,title,more);frame.append(head);
+  if(m.groups[group]){const tabs=el('nav');tabs.className='lot100-tabs';tabs.setAttribute('aria-label',tr(m.main.find(x=>x[0]===group)[1]));const palette=['#2563ab','#14836b','#7c3aed','#b45309'];m.groups[group].forEach(([label,r],i)=>{if(!hasRoute(r))return;const b=button(tr(label),()=>goSafe(r,group));b.style.color=palette[i];if(route===r)b.setAttribute('aria-current','page');tabs.append(b)});frame.append(tabs)}
+  if(route==='student-home'){const last=prior();if(last)frame.append(button(tr('resume'),()=>goSafe(last),'lot100-resume'))}
+  root.prepend(frame);
+  if(route==='student-progress-hub')frame.after(reviewPanel());
+  if(route==='student-personal-hub')frame.after(toolPanel());
+  const grid=route==='student-subjects'||route==='student-guided'?root.querySelector('.ma-simple-subject-grid'):null;
+  if(grid&&!grid.previousElementSibling?.matches('.lot100-filter')&&!root.querySelector('input[type=search]')){const filter=el('details');filter.className='lot100-filter';filter.append(el('summary',tr('search')));const field=el('input');field.type='search';field.setAttribute('aria-label',tr('search'));filter.append(field);grid.before(filter);field.addEventListener('input',()=>{for(const item of grid.children)item.classList.toggle('lot100-filter-hidden',!m.search(item.textContent,field.value))})}
+ }
+ function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderShell()}catch(e){console.warn('Lot100 navigation',e?.message)}})}
+ const css=`#app[data-lot100]{background:#fff!important;--canvas:#fff;--shadow:none}
+#app[data-lot100] .lot100-frame{background:#fff;padding:6px 12px;position:relative;z-index:4}
+.lot100-head{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:12px;color:#17334f}
+.lot100-head details{position:relative}.lot100-head summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:4px 8px}.lot100-head summary::-webkit-details-marker{display:none}
+.lot100-lines{width:24px;height:20px;position:relative;display:block}.lot100-lines:before,.lot100-lines:after{content:"";position:absolute;left:1px;height:2px;background:currentColor;border-radius:2px;top:5px;width:22px}.lot100-lines:after{top:13px;width:15px}
+.lot100-menu nav,.lot100-more[open]{background:#fff}.lot100-menu nav{position:absolute;top:44px;inset-inline-start:0;min-width:205px;z-index:20;box-shadow:0 3px 16px #0001}.lot100-more button{display:block;white-space:nowrap}.lot100-menu nav button{display:flex;width:100%;align-items:center;gap:10px}.lot100-menu svg{width:23px;height:23px;flex:none}
+#app[data-lot100] .lot100-frame button,#app[data-lot100] .lot100-panel button{background:none;border:0;border-radius:0;box-shadow:none;min-height:44px;padding:8px;font:inherit;cursor:pointer;text-align:start}
+.lot100-menu [aria-current=page]{font-weight:700}.lot100-tabs{display:flex;overflow-x:auto;gap:4px}.lot100-tabs button{flex:1 0 auto;white-space:nowrap;text-align:center!important;font-size:13px!important}.lot100-tabs [aria-current=page]{border-bottom:2px solid currentColor!important;font-weight:650!important}
+.lot100-panel{padding:10px 16px}.lot100-panel h2{font-size:16px}.lot100-panel p{font-size:14px}.lot100-review{padding:8px 0;border-bottom:1px solid #e5e7eb}.lot100-review small{display:block}.lot100-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lot100-tools h2{flex-basis:100%}.lot100-tools a{padding:12px}
+#app[data-lot100=E01] .ma-bento-student-home-grid>button[data-to]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;min-height:70px!important;max-height:none!important}
+#app[data-lot100] .lot100-filter input{width:100%;font-size:16px}.lot100-filter-hidden{display:none!important}.lot100-frame button:focus-visible,.lot100-panel button:focus-visible{outline:2px solid #2563ab;outline-offset:2px}
+@media(max-width:480px){.lot100-tools{display:block}.lot100-tools button,.lot100-tools a{display:block;width:100%}.lot100-tabs button{padding:8px 6px!important}}`;
+ if(!document.getElementById('lot100-css')){const style=el('style');style.id='lot100-css';style.textContent=css;document.head.append(style)}
+ const root=document.getElementById('app');if(root)new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
+ document.addEventListener('click',schedule);window.addEventListener('pageshow',schedule);schedule();
 }
 function stripMultipart(s){if(!s.startsWith('--'))return s;const separator=s.indexOf('\r\n\r\n');if(separator<0)throw Error('Multipart invalide');const boundary=s.slice(0,s.indexOf('\r\n'));const end=s.lastIndexOf('\r\n'+boundary+'--');if(end<0)throw Error('Fin multipart absente');const body=s.slice(separator+4,end);if(body.includes('\r\n'+boundary+'\r\n'))throw Error('Plusieurs modules : extraction manuelle nécessaire');return body}
 const [mainPath,assetPath,outPath]=process.argv.slice(2);
 if(!mainPath||!assetPath||!outPath)throw Error('Usage : node scripts/lot100-build.mjs main-worker.js assets05-worker.js dossier-sortie');
 const [main,asset]=await Promise.all([mainPath,assetPath].map(async p=>stripMultipart(await readFile(p,'utf8'))));
-const updated=replaceEmbedded(replaceEmbedded(main,'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n('+nativeShell.toString()+')();');
+const updated=replaceEmbedded(replaceEmbedded(main,'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
 const updatedAsset=replaceGpsAsset(asset);
 const article=JSON.parse(updated.match(/MA_EGE_ARTICLE_A4_SOURCE=("(?:\\.|[^"\\])*")/)[1]);
 const gps=JSON.parse(updatedAsset.match(/"\/monavenir-ege-gps-20261121-r1\.js":\[[^,]+,(?:true|false|\d+),("(?:\\.|[^"\\])*")/)[1]);
@@ -116,6 +150,8 @@ assert.ok(article.includes("function lot100Final"));
 assert.ok(article.includes("[90,210,170,40]"));
 assert.ok(gps.includes("key:'finish'"));
 assert.ok(!expected.includes('topic'));
+const model=lot100Model();
+assert.equal(model.groups.E02.length,4);assert.equal(model.groups.E03.length,4);assert.equal(model.main.length,5);assert.ok(model.search('Gestion financière','financiere gestion'));assert.ok(!model.allowed('student-ege',{study_level:'Première',series:'GFM'},()=>true));assert.equal(model.reviewNext({step:0},Date.UTC(2026,11,8)).next,'2026-12-15T00:00:00.000Z');
 const dest=resolve(outPath);
 if([mainPath,assetPath].some(p=>resolve(p)===join(dest,'worker.js')||resolve(p)===join(dest,'assets05.js')))throw Error('Ne jamais écraser les sources');
 await mkdir(dest,{recursive:true});
