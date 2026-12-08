@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {patchWorkshop} from './lot100-workshop-patch.mjs';
 import {patchPcg} from './lot100-pcg.mjs';
+import {patchEgeConsent} from './lot100-ege-consent.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 function lot100SynthesisParts(s){
@@ -215,7 +216,7 @@ const workshopSource=patchPcg(patchWorkshop(originalWorkshopSource),pcg);
 const wctx=vm.createContext({});new vm.Script(workshopSource,{filename:'lot100-workshop.js'}).runInContext(wctx);
 assert.equal(wctx.MAWorkshop100.tools.length,40);
 const basic=wctx.MAWorkshop100.tools.filter(t=>t.kind==='text');assert.equal(basic.length,32);for(const t of basic)t.run(t.sample);
-const updated=replaceEmbedded(replaceEmbedded(patchLabLaunch(main),'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n'+workshopSource+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
+const updated=replaceEmbedded(replaceEmbedded(patchLabLaunch(main),'MA_EGE_ARTICLE_A4_SOURCE',s=>patchEgeConsent(patchArticle(s))),'MA306_NAV',s=>s+'\n'+workshopSource+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
 const updatedAsset=patchLabAsset(replaceGpsAsset(asset));
 const article=JSON.parse(updated.match(/MA_EGE_ARTICLE_A4_SOURCE=("(?:\\.|[^"\\])*")/)[1]);
 const gps=JSON.parse(updatedAsset.match(/"\/monavenir-ege-gps-20261121-r1\.js":\[[^,]+,(?:true|false|\d+),("(?:\\.|[^"\\])*")/)[1]);
