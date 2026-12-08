@@ -72,3 +72,7 @@ html body #app[data-ma418-phone] .ma416-link{min-height:48px!important;flex-dire
 #app[data-ma418-phone] .ma416-link svg{width:20px;height:20px}
 html body #app[data-ma418-phone][data-ma402-home] .ma416-home-metrics{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
+
+@media screen and (max-width:767px), screen and (max-height:500px) and (max-width:950px) and (pointer:coarse){
+#app[data-ma416][data-ma418-phone]:not([data-ma416-legacy=open]) .ma409-nav{display:none!important}
+}
