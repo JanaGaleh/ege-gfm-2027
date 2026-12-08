@@ -5,6 +5,56 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+function lot100SynthesisParts(s){
+ const raw=String(s.development||'');
+ const split=/(?:^|\n)[ \t]*(?:II[.)]|Deuxième partie[ \t]*[:\-])[ \t]*/i.exec(raw);
+ const a=split?raw.slice(0,split.index):raw;
+ const b=split?raw.slice(split.index+split[0].length):'';
+ const stripTheory=t=>t.replace(/^\s*I[.)][ \t]*/i,'').replace(/^(?:L[’']approche théorique|Approche théorique|Théorie)[ \t]*(?::[ \t]*|[-–][ \t]*|\r?\n|$)/i,'').trim();
+ const stripPractice=t=>t.replace(/^(?:(?:La )?contextualisation(?: dans l[’']entreprise)?|L[’']approche pratique|Approche pratique|Pratique|Terrain)[ \t]*(?::[ \t]*|[-–][ \t]*|\r?\n|$)/i,'').trim();
+ return [String(s.intro||''),stripTheory(a),stripPractice(b),String(s.conclusion||'')];
+}
+function lot100SynthesisIssues(s){
+ const max=[90,210,170,40],names=['Introduction','Approche théorique','Contextualisation dans l’entreprise','Conclusion'];
+ return lot100SynthesisParts(s).flatMap((t,i)=>{const n=String(t).trim().match(/\S+/g)?.length||0;return n===0?[names[i]+' : à compléter.']:n>max[i]?[names[i]+' : '+n+' mots, maximum '+max[i]+'.']:[]});
+}
+function lot100SplitEditor(s){
+ const parts=lot100SynthesisParts(s);
+ const fields=[['I. L’approche théorique','theory',parts[1],210],['II. La contextualisation dans l’entreprise','practice',parts[2],170]];
+ return fields.map(([label,key,value,max])=>'<label class="field"><span>'+esc(label)+'</span><textarea class="textarea" rows="8" data-lot100-synthesis-part="'+key+'">'+esc(value)+'</textarea><small data-lot100-counter="'+key+'" aria-live="polite">'+lot100WordCount(value)+' / '+max+' mots</small></label>').join('');
+}
+function lot100Counter(s,key,max){return '<small data-lot100-counter="'+key+'" aria-live="polite">'+lot100WordCount(s)+' / '+max+' mots</small>'}
+function lot100SynthesisInput(e){
+ if(!own())return;
+ const target=e.target,part=target?.dataset?.lot100SynthesisPart,field=target?.dataset?.ege92Field;
+ if(!part&&!['synthesis.intro','synthesis.conclusion'].includes(field))return;
+ const wrap=target.closest('.ma-ege364-synth');if(!wrap)return;
+ if(part==='theory'||part==='practice'){
+  const w=state(),s=w.synthesis||{},old=lot100SynthesisParts(s);
+  const theory=wrap.querySelector('[data-lot100-synthesis-part="theory"]')?.value??old[1];
+  const practice=wrap.querySelector('[data-lot100-synthesis-part="practice"]')?.value??old[2];
+  if(!w.synthesis)w.synthesis={intro:'',conclusion:''};
+  w.synthesis.development='I. L’approche théorique\n'+theory+'\n\nII. La contextualisation dans l’entreprise\n'+practice;
+  const updated=synth(st.draft),terrain=st.draft.terrain||={};
+  terrain.synthesis=[updated.intro,updated.development,updated.conclusion].join('\n\n');
+  terrain.synthesisReviewed=false;terrain.synthesisSignature=EGETerrain.synthesisSignature(st.draft);touchTerrain();
+ }
+ const names=['intro','theory','practice','conclusion'],max=[90,210,170,40],parts=lot100SynthesisParts(synth(st.draft));
+ names.forEach((k,i)=>{const n=lot100WordCount(parts[i]),out=wrap.querySelector('[data-lot100-counter="'+k+'"]');if(out){out.textContent=n+' / '+max[i]+' mots'+(n>max[i]?' — limite dépassée':'');out.style.color=n>max[i]?'#be123c':''}});
+}
+function extraArticle(src){
+ const replace=(old,next)=>{if(src.split(old).length!==2)throw Error('LOT100 synthèse : motif incompatible '+old.slice(0,100));src=src.replace(old,()=>next)};
+ const a=src.indexOf('function lot100SynthesisParts('),b=src.indexOf('function maEge364Audit(',a);
+ if(a<0||b<0)throw Error('Fonction de contrôle introuvable');
+ src=src.slice(0,a)+[lot100SynthesisParts,lot100SynthesisIssues,lot100SplitEditor,lot100Counter,lot100SynthesisInput].map(fn=>fn.toString()).join('\n')+'\ndocument.addEventListener("input",lot100SynthesisInput);\n'+src.slice(b);
+ replace("fld('Développement — I. Théorie / II. Terrain','synthesis.development',s.development,10)","lot100SplitEditor(s)");
+ replace("fld('Introduction','synthesis.intro',s.intro,5)","fld('Introduction','synthesis.intro',s.intro,5)+lot100Counter(s.intro,'intro',90)");
+ replace("fld('Conclusion','synthesis.conclusion',s.conclusion,5)","fld('Conclusion','synthesis.conclusion',s.conclusion,5)+lot100Counter(s.conclusion,'conclusion',40)");
+ replace("if(!teacher||Object.values(s).some(x=>!x.trim()))throw Error('Complétez les trois parties et choisissez un enseignant.');","if(!teacher)throw Error('Choisissez un enseignant.');const issues=lot100SynthesisIssues(s);if(issues.length)throw Error(issues.join(' '));");
+ replace("<strong>${esc(all[idx]?.[1]||'Page de garde')}</strong><strong>Document ${idx+1} sur ${all.length}</strong>","<strong>${esc(all[idx]?.[1]||(current(st.draft)==='finish'?'Contrôle final':'Thème et problématique'))}</strong><strong>${idx<0?(current(st.draft)==='finish'?'Contrôle final':'Configuration hors GPS'):'Document '+(idx+1)+' sur '+all.length}</strong>");
+ replace("${(idx+1)/all.length*100}%","${(current(st.draft)==='finish'?100:Math.max(0,idx+1)/all.length*100)}%");
+ return src;
+}
 function patchArticle(src) {
   const rep=(a,b)=>{const n=src.split(a).length-1;if(n!==1)throw Error("EGE: motif attendu exactement une fois: "+a.slice(0,100)+" ("+n+")");src=src.replace(a,()=>b);};
   rep("const sections=p=>[[['topic','Thème'],...Array.from({length:count(p)},(_,i)=>['a'+(i+1),'Annexe '+(i+1)])],terrain,prelim.concat(p.mode==='binome'?[['tasks','Répartition']]:[])];","const sections=p=>[prelim.concat(p.mode==='binome'?[['tasks','Répartition des tâches']]:[]),Array.from({length:count(p)},(_,i)=>['a'+(i+1),'Annexe '+(i+1)]),terrain];");
@@ -21,7 +71,7 @@ function patchArticle(src) {
   rep("function workspace(){const p=st.draft,k=current(p)","function lot100Final(p){let checks={};try{checks=window.MAEgeGPS?.checks?.(p)||{}}catch(_){}const items=docs(p).map(([k,l])=>{const done=k==='professional'?checks.professional&&checks.interview:checks[k];return '<li>'+B(l,'open','data-key=\"'+esc(k)+'\"','btn smol')+' <span>'+ (done===true?'Renseigné':'À vérifier')+'</span></li>'});return '<p>Contrôle de préparation du dossier. Il ne remplace ni la relecture ni la validation de l’encadreur.</p><ul>'+items.join('')+'</ul>'}\nfunction workspace(){const p=st.draft,k=current(p)");
   rep("function maEge364Audit(){","function lot100WordCount(t){return String(t||'').trim().match(/\\S+/g)?.length||0}\nfunction lot100SynthesisParts(s){const raw=String(s.development||'');const split=/(?:^|\\n)\\s*(?:II[.)]|Deuxième partie\\s*[:\\-])/i.exec(raw);const a=split?raw.slice(0,split.index):raw;const b=split?raw.slice(split.index).replace(/^\\s*(?:II[.)]|Deuxième partie\\s*[:\\-])\\s*/i,''):'';return [String(s.intro||''),a.replace(/^\\s*I[.)]\\s*/i,'').replace(/^L[’']approche théorique\\s*[:\\n-]+\\s*/i,''),b.replace(/^(?:La )?contextualisation(?: dans l[’']entreprise)?\\s*[:\\n-]+\\s*/i,''),String(s.conclusion||'')]}\nfunction maEge364Audit(){");
   rep(" if(!String(s.conclusion||'').trim())result.push('Conclusion absente.');\n return result;"," if(!String(s.conclusion||'').trim())result.push('Conclusion absente.');\n const limits=[90,210,170,40],names=['Introduction','Théorie','Pratique','Conclusion'];lot100SynthesisParts(s).forEach((part,i)=>{const n=lot100WordCount(part);if(n>limits[i])result.push(names[i]+' : '+n+' mots, maximum '+limits[i]+'.')});\n return result;");
-  return src;
+  return extraArticle(src);
 }
 
 function patchGps(src){
