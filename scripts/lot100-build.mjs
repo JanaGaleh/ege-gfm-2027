@@ -6,6 +6,7 @@ import {resolve,join} from 'node:path';
 import vm from 'node:vm';
 import {gunzipSync} from 'node:zlib';
 import {patchWorkshop} from './lot100-workshop-patch.mjs';
+import {patchPcg} from './lot100-pcg.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 function lot100SynthesisParts(s){
@@ -206,7 +207,11 @@ if(!mainPath||!assetPath||!outPath)throw Error('Usage : node scripts/lot100-buil
 const [main,asset]=await Promise.all([mainPath,assetPath].map(async p=>stripMultipart(await readFile(p,'utf8'))));
 const originalWorkshopSource=gunzipSync(await readFile(new URL('./lot100-workshop.js.gz',import.meta.url))).toString('utf8');
 assert.equal(createHash('sha256').update(originalWorkshopSource).digest('hex'),'2d18e4e401dddc579903abac56b01cb031415b1b2d96e5c042df769fdc581072');
-const workshopSource=patchWorkshop(originalWorkshopSource);
+const pcg=JSON.parse(await readFile(new URL('./pcg-djibouti-2012.json',import.meta.url),'utf8'));
+assert.equal(pcg.accounts.length,955);
+let pcgHash=2166136261;const pcgText=pcg.accounts.map(x=>[x.code,x.label,x.page].join('\t')).join('\n');for(let i=0;i<pcgText.length;i++)pcgHash=Math.imul(pcgHash^pcgText.charCodeAt(i),16777619)>>>0;
+assert.equal(pcgHash.toString(16),'4d979a92');
+const workshopSource=patchPcg(patchWorkshop(originalWorkshopSource),pcg);
 const wctx=vm.createContext({});new vm.Script(workshopSource,{filename:'lot100-workshop.js'}).runInContext(wctx);
 assert.equal(wctx.MAWorkshop100.tools.length,40);
 const basic=wctx.MAWorkshop100.tools.filter(t=>t.kind==='text');assert.equal(basic.length,32);for(const t of basic)t.run(t.sample);

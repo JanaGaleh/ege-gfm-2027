@@ -1,0 +1,50 @@
+{
+  "scope": "Recette locale Chromium (profils simulés) et tests PostgreSQL sous rôle authenticated simulé, transactions annulées.",
+  "pcg": {
+    "entries": 955,
+    "classes": {
+      "1": 127,
+      "2": 155,
+      "3": 69,
+      "4": 158,
+      "5": 52,
+      "6": 242,
+      "7": 130,
+      "8": 22
+    },
+    "hash": "4d979a92",
+    "source": "Plan comptable 2012 - Djibouti.pdf",
+    "sourcePages": "39–56, 98–99",
+    "duplicates": [
+      "5191",
+      "5198"
+    ]
+  },
+  "browser": {
+    "passed": 16,
+    "failed": 0,
+    "notes": "Source audio synthétique ; microphone physique et sortie sonore non testés. Moteurs natifs toujours à exécuter."
+  },
+  "database": {
+    "project": "janagaleh-plateform",
+    "schema": "ma_lot100_recette",
+    "functions": [
+      "ma_lot100_status_v1",
+      "ma_lot100_list_v1",
+      "ma_lot100_save_v1"
+    ],
+    "tested": [
+      "écriture E01-E05",
+      "lecture",
+      "version",
+      "conflit",
+      "espace invalide",
+      "cloisonnement des comptes",
+      "refus compte non inscrit"
+    ],
+    "persistentMembers": 0,
+    "persistentRecords": 0,
+    "authUsers": 17
+  },
+  "limits": "Pas de compte Auth LOT100 réel, pas de connexion authentifiée dans Chromium, pas d'intégration complète des cinq espaces. Pas de changement mon-bac, pas de publication."
+}
