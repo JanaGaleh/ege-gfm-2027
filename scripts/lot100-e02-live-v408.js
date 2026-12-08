@@ -29,20 +29,21 @@ function smartLearningModel408(){
  const active=who=>safe()&&uid()===who&&routes.has(st.screen);
  function makeIcon(i){const n=document.createElementNS('http://www.w3.org/2000/svg','svg'),s=document.createElementNS(n.namespaceURI,'path');n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');s.setAttribute('d',svgs[i]);s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.6');s.setAttribute('fill','none');s.setAttribute('stroke-linejoin','round');s.setAttribute('stroke-linecap','round');n.append(s);return n}
  const reviewKey=()=>`maw309:${uid()}:revisions`;
- function readReviews(){try{const a=JSON.parse(localStorage.getItem(reviewKey())||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.title).slice(0,100):[]}catch{return []}}
+ function rawReviews(){const a=JSON.parse(localStorage.getItem(reviewKey())||'[]');if(!Array.isArray(a))throw Error('Invalid notebook');return a}
+ function readReviews(){try{return rawReviews().filter(x=>x&&typeof x==='object'&&x.id!=null&&x.title).slice(0,100)}catch{return []}}
  function reviewPanel(host,who){
   host.replaceChildren();
   const header=el('div');header.className='ma408-review-head';header.append(el('h2',tr('Mon cahier de révision','My revision notebook','دفتر المراجعة')));
   const toggle=button(onlyDue?tr('Toutes les fiches','All cards','كل البطاقات'):tr('À réviser','Due now','للمراجعة'),()=>{if(!active(who))return;onlyDue=!onlyDue;reviewPanel(host,who)});header.append(toggle);host.append(header,el('small',tr('Notes privées enregistrées sur cet appareil. Aucune modification des notes officielles.','Private notes saved on this device. Official grades are not changed.','ملاحظات خاصة محفوظة على هذا الجهاز. لا تتغير الدرجات الرسمية.')));
   const list=el('div'),status=el('p');status.setAttribute('role','status');
-  function write(items){if(!active(who))return false;try{localStorage.setItem(reviewKey(),JSON.stringify(items));return true}catch{status.textContent=tr('Enregistrement impossible sur cet appareil.','Could not save on this device.','تعذر الحفظ على الجهاز.');return false}}
+  function write(items){if(!active(who))return false;try{const prior=rawReviews();if(prior.length>100)throw Error('Notebook capacity');const updates=new Map(items.map(x=>[x.id,x]));const kept=prior.map(x=>{if(x&&updates.has(x.id)){const n=updates.get(x.id);updates.delete(x.id);return n}return x});const next=[...updates.values(),...kept];if(next.length>100)throw Error('Notebook capacity');localStorage.setItem(reviewKey(),JSON.stringify(next));return true}catch{status.textContent=tr('Enregistrement impossible sur cet appareil.','Could not save on this device.','تعذر الحفظ على الجهاز.');return false}}
   const items=M.sorted(readReviews(),Date.now()).filter(x=>(!onlyDue||M.reviewDue(x,Date.now()))&&M.matches([x.title,x.note,x.subject].join(' '),query));
   if(!items.length)list.append(el('p',tr('Aucune fiche correspondante.','No matching revision card.','لا توجد بطاقة مطابقة.')));
   for(const item of items){const row=el('section');row.className='ma408-review-row';const d=Date.parse(item.next);row.append(el('strong',String(item.title).slice(0,140)));if(Number.isFinite(d))row.append(el('small',tr('Prochaine révision : ','Next review: ','المراجعة القادمة: ')+new Date(d).toLocaleDateString(language())));const answer=el('p',String(item.note||'').slice(0,4000));answer.hidden=true;const reveal=button(tr('Afficher la réponse','Show answer','إظهار الإجابة'),()=>{answer.hidden=!answer.hidden;reveal.textContent=answer.hidden?tr('Afficher la réponse','Show answer','إظهار الإجابة'):tr('Masquer la réponse','Hide answer','إخفاء الإجابة')});row.append(reveal,answer);const done=button(tr('Révisé','Reviewed','تمت المراجعة'),()=>{if(!active(who))return;const next=readReviews().map(x=>x.id===item.id?M.reviewNext(x,Date.now()):x);if(write(next))reviewPanel(host,who)});const retry=button(tr('À revoir demain','Review tomorrow','مراجعة غداً'),()=>{if(!active(who))return;const next=readReviews().map(x=>x.id===item.id?{...x,step:0,next:new Date(Date.now()+86400000).toISOString()}:x);if(write(next))reviewPanel(host,who)});row.append(done,retry);list.append(row)}
   host.append(list,status);
   const add=el('details');add.append(el('summary',tr('Ajouter une fiche personnelle','Add a personal card','إضافة بطاقة شخصية')));
   const form=el('form'),title=el('input'),note=el('textarea');title.required=note.required=true;title.maxLength=140;note.maxLength=4000;title.placeholder=tr('Notion ou question','Topic or question','الموضوع أو السؤال');note.placeholder=tr('Réponse ou explication','Answer or explanation','الإجابة أو الشرح');title.setAttribute('aria-label',title.placeholder);note.setAttribute('aria-label',note.placeholder);note.rows=4;
-  const submit=el('button',tr('Enregistrer','Save','حفظ'));submit.type='submit';form.append(title,note,submit);form.onsubmit=e=>{e.preventDefault();if(!active(who)||!title.value.trim()||!note.value.trim())return;const all=readReviews();if(all.length>=100){status.textContent=tr('Le cahier contient déjà 100 fiches.','The notebook already contains 100 cards.','الدفتر يحتوي على 100 بطاقة.');return}const item={id:crypto.randomUUID(),kind:'fiche',title:title.value.trim(),note:note.value.trim(),subject,step:0,next:new Date().toISOString()};if(write([item,...all])){query='';onlyDue=false;reviewPanel(host,who)}};add.append(form);host.append(add);
+  const submit=el('button',tr('Enregistrer','Save','حفظ'));submit.type='submit';form.append(title,note,submit);form.onsubmit=e=>{e.preventDefault();if(!active(who)||!title.value.trim()||!note.value.trim())return;const all=readReviews();if(all.length>=100){status.textContent=tr('Le cahier contient déjà 100 fiches.','The notebook already contains 100 cards.','الدفتر يحتوي على 100 بطاقة.');return}const item={id:crypto.randomUUID(),kind:'fiche',title:title.value.trim(),note:note.value.trim(),subject,step:0,next:new Date().toISOString()};if(write([item,...all])){query='';if(installed?.field)installed.field.value='';onlyDue=false;reviewPanel(host,who)}};add.append(form);host.append(add);
   if(has('student-progress'))host.append(button(tr('Mes résultats et progrès','My results and progress','نتائجي وتقدمي'),()=>nav('student-progress')));
   if(has('student-favorites'))host.append(button(tr('Mes favoris','My favourites','مفضلتي'),()=>nav('student-favorites')));
  }
@@ -55,22 +56,23 @@ function smartLearningModel408(){
   if(route==='student-guided')tab='exercises';
   if(route==='student-progress-hub')tab='revision';
   const grid=page.querySelector('.ma-simple-subject-grid'),heading=page.querySelector('.ma-simple-heading');
-  if(route==='student-subject')subject=heading?.querySelector('h1')?.textContent.trim()||subject;
-  if(installed?.page===page&&installed.route===route&&installed.who===who&&installed.panel.isConnected){apply();return}
+  if(route==='student-subject')subject=heading?.querySelector('h1')?.textContent.trim()||'';else subject='';
+  const signature=[language(),subject].join('|');
+  if(installed?.page===page&&installed.route===route&&installed.who===who&&installed.grid===grid&&installed.signature===signature&&installed.panel.isConnected){apply();return}
   remove();root.dataset.ma408='1';const panel=el('section');panel.className='ma408-panel';const tabs=el('nav');tabs.className='ma408-tabs';tabs.setAttribute('aria-label',tr('Modes d’apprentissage','Learning modes','طرق التعلم'));
   for(let i=0;i<M.tabs.length;i++){const t=M.tabs[i],b=button('',()=>{if(!active(who))return;tab=t[0];query='';saveTab();if((route==='student-guided'&&tab!=='exercises')||(route==='student-progress-hub'&&tab!=='revision')){nav('student-subjects');return}field.value='';apply(true)});b.dataset.ma408Tab=t[0];b.style.color=t[4];b.append(makeIcon(i),el('span',tr(t[1],t[2],t[3])));tabs.append(b)}
   const filter=el('details');filter.className='ma408-filter';filter.append(el('summary',tr('Rechercher et filtrer','Search and filter','بحث وتصفية')));const field=el('input');field.type='search';field.placeholder=tr('Matière ou notion…','Subject or topic…','المادة أو الموضوع…');field.setAttribute('aria-label',field.placeholder);field.value=query;field.oninput=()=>{if(!active(who))return;query=field.value;apply(true)};filter.append(field);
   const message=el('p');message.className='ma408-message';const actions=el('div');actions.className='ma408-actions';const reviews=el('div');reviews.className='ma408-reviews';
   panel.append(tabs,filter,message,actions,reviews);(heading||page.firstElementChild)?.after(panel);if(!panel.isConnected)page.prepend(panel);
-  installed={page,panel,route,who,grid,actions,reviews,message,field,renderedTab:'',renderedQuery:''};
+  installed={page,panel,route,who,grid,actions,reviews,message,field,signature,renderedTab:'',renderedQuery:''};
   apply(true);
  }
  function apply(force=false){
   const x=installed;if(!x||!active(x.who))return;
   const {page,panel,route,grid,actions,reviews,message}=x;
   for(const b of panel.querySelectorAll('[data-ma408-tab]'))b.setAttribute('aria-current',b.dataset.ma408Tab===tab?'true':'false');
-  if(grid){let total=0;for(const b of grid.querySelectorAll('[data-ma-subject],[data-ma-guided-subject]')){const show=M.matches(b.textContent,query)&&tab!=='revision';if(show){delete b.dataset.ma408Hide;total++}else b.dataset.ma408Hide='1'}if(tab==='revision')grid.dataset.ma408Hide='1';else delete grid.dataset.ma408Hide;message.textContent=tab==='revision'?'':tr('Choisissez une matière','Choose a subject','اختر مادة')+' · '+total}
-  else message.textContent='';
+  if(grid){let total=0;for(const b of grid.querySelectorAll('[data-ma-subject],[data-ma-guided-subject]')){const show=M.matches(b.textContent,query)&&tab!=='revision';if(show){delete b.dataset.ma408Hide;total++}else b.dataset.ma408Hide='1'}if(tab==='revision')grid.dataset.ma408Hide='1';else delete grid.dataset.ma408Hide;const text=tab==='revision'?'':tr('Choisissez une matière','Choose a subject','اختر مادة')+' · '+total;if(message.textContent!==text)message.textContent=text}
+  else if(message.textContent)message.textContent='';
   const native=Array.from(page.querySelectorAll('[data-ma-open]'));
   for(const b of native){const mode=b.dataset.maOpen;if(['learning','uni-course','interactive','uni-interactive','uni-td','exams','uni-exam'].includes(mode)){if(M.modes[tab].includes(mode))delete b.dataset.ma408Hide;else b.dataset.ma408Hide='1'}}
   if(!force&&x.renderedTab===tab&&x.renderedQuery===query)return;
