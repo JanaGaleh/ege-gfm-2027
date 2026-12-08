@@ -4,6 +4,8 @@
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import vm from 'node:vm';
+import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 function lot100SynthesisParts(s){
  const raw=String(s.development||'');
@@ -117,7 +119,8 @@ function nativeShell(){
  const lang=()=>String(window.MBLang?.get?.()||document.documentElement.lang||'fr').slice(0,2),tr=k=>(m.labels[lang()]||m.labels.fr)[k]||k;
  const hasRoute=r=>typeof screenList!=='undefined'&&Array.isArray(screenList)&&screenList.some(x=>x[0]===r);
  const profile=()=>st.profile||{},uid=()=>String(st.user?.id||'');
- let owner='',ctx=null,pending=false;
+ let owner='',ctx=null,pending=false,workshopSession=null,workshopHost=null;
+ function destroyWorkshop(){try{workshopSession?.destroy()}finally{workshopSession=null;workshopHost=null}}
  const eligible=()=>typeof st!=='undefined'&&typeof go==='function'&&st.role==='eleve'&&!!uid()&&st.loaded&&!st.busy&&!st.pendingPasswordReset&&!!profile().avatar_path&&!!window.EGEAccount&&!window.EGEAccount.blocked(profile())&&!window.EGEAccount.incomplete(profile(),st.role);
  const key=()=>`lot100:${uid()}:last-space`;
  function goSafe(r,group){if(!eligible()||!m.allowed(r,profile(),hasRoute))return;ctx=group||m.findGroup(r);go(r)}
@@ -136,10 +139,11 @@ function nativeShell(){
  function toolPanel(){const panel=el('section');panel.className='lot100-panel lot100-tools';panel.append(el('h2',tr('tools')));
  const items=[['calc','student-calculator'],['lab','student-tools-hub'],['bac','student-simulator']];
  for(const [name,r] of items){if(name==='bac'&&!['Terminale','Première'].includes(profile().study_level||profile().academic_level))continue;if(hasRoute(r))panel.append(button(tr(name),()=>goSafe(r,'E04')))}
- const a=el('a',tr('table'));a.href='/tp-tableur.html';panel.append(a);return panel}
- function clear(root){delete root.dataset.lot100;for(const n of root.querySelectorAll(':scope > .lot100-frame,:scope > .lot100-panel'))n.remove()}
+ const a=el('a',tr('table'));a.href='/tp-tableur.html';panel.append(a);
+ if(window.MAWorkshop100){const host=el('div');host.className='lot100-workshop';const user=uid();const active=()=>eligible()&&uid()===user&&st.screen==='student-personal-hub';panel.append(el('p','Atelier de travail — brouillons locaux, sans synchronisation distante.'),host);workshopHost=host;workshopSession=window.MAWorkshop100.mount(host,{userId:user,allowed:()=>active(),native:id=>{if(!active())return;if(id===11)location.assign('/tp-tableur.html');else if([25,26,27].includes(id))goSafe('student-tools-hub','E04')}})}return panel}
+ function clear(root){destroyWorkshop();delete root.dataset.lot100;for(const n of root.querySelectorAll(':scope > .lot100-frame,:scope > .lot100-panel'))n.remove()}
  function renderShell(){
-  if(typeof st==='undefined')return;const root=document.getElementById('app');if(!root)return;
+  if(typeof st==='undefined')return;const root=document.getElementById('app');if(!root){destroyWorkshop();return}if(workshopHost&&!workshopHost.isConnected)destroyWorkshop();
   if(!eligible()){clear(root);owner='';ctx=null;return}
   if(owner!==uid()){clear(root);owner=uid();ctx=null}
   const route=st.screen,group=m.findGroup(route);
@@ -147,7 +151,7 @@ function nativeShell(){
   ctx=group;root.dataset.lot100=group;remember(route);
   const sig=[owner,route,lang(),m.canEge(profile()),prior()].join('|');
   const old=root.querySelector(':scope > .lot100-frame');if(old?.dataset.signature===sig)return;
-  old?.remove();for(const n of root.querySelectorAll(':scope > .lot100-panel'))n.remove();
+  destroyWorkshop();old?.remove();for(const n of root.querySelectorAll(':scope > .lot100-panel'))n.remove();
   const frame=el('div');frame.className='lot100-frame';frame.dataset.signature=sig;
   const head=el('header');head.className='lot100-head';const menu=el('details');menu.className='lot100-menu';
   const summary=el('summary');summary.setAttribute('aria-label',tr('services'));const lines=el('span');lines.className='lot100-lines';lines.setAttribute('aria-hidden','true');summary.append(lines);menu.append(summary);
@@ -164,7 +168,8 @@ function nativeShell(){
   if(grid&&!grid.previousElementSibling?.matches('.lot100-filter')&&!root.querySelector('input[type=search]')){const filter=el('details');filter.className='lot100-filter';filter.append(el('summary',tr('search')));const field=el('input');field.type='search';field.setAttribute('aria-label',tr('search'));filter.append(field);grid.before(filter);field.addEventListener('input',()=>{for(const item of grid.children)item.classList.toggle('lot100-filter-hidden',!m.search(item.textContent,field.value))})}
  }
  function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderShell()}catch(e){console.warn('Lot100 navigation',e?.message)}})}
- const css=`#app[data-lot100]{background:#fff!important;--canvas:#fff;--shadow:none}
+ const css=`.lot100-workshop{flex-basis:100%;min-width:0;width:100%;padding:8px 0}.lot100-workshop input[type=search]{width:100%;font-size:16px}.lot100-workshop textarea{box-sizing:border-box;width:100%;min-height:110px;font-size:16px}.lot100-workshop h3{font-size:15px;color:#435b72}.lot100-workshop button[data-tool]{display:inline-block;text-align:start!important;color:#2563ab;min-width:180px}.lot100-workshop .ma-tool-result{overflow:auto}.lot100-workshop pre{white-space:pre-wrap;overflow-wrap:anywhere}.lot100-workshop svg{width:100%;max-height:300px}.lot100-workshop table{border-collapse:collapse;font-size:13px}.lot100-workshop th,.lot100-workshop td{padding:6px;border-bottom:1px solid #e5e7eb;text-align:start}.lot100-workshop [hidden]{display:none!important}@media(max-width:480px){.lot100-workshop button[data-tool]{display:block;width:100%;min-width:0}}
+#app[data-lot100]{background:#fff!important;--canvas:#fff;--shadow:none}
 #app[data-lot100] .lot100-frame{background:#fff;padding:6px 12px;position:relative;z-index:4}
 .lot100-head{display:flex;align-items:center;justify-content:space-between;min-height:40px;gap:12px;color:#17334f}
 .lot100-head details{position:relative}.lot100-head summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:4px 8px}.lot100-head summary::-webkit-details-marker{display:none}
@@ -184,7 +189,12 @@ function stripMultipart(s){if(!s.startsWith('--'))return s;const separator=s.ind
 const [mainPath,assetPath,outPath]=process.argv.slice(2);
 if(!mainPath||!assetPath||!outPath)throw Error('Usage : node scripts/lot100-build.mjs main-worker.js assets05-worker.js dossier-sortie');
 const [main,asset]=await Promise.all([mainPath,assetPath].map(async p=>stripMultipart(await readFile(p,'utf8'))));
-const updated=replaceEmbedded(replaceEmbedded(main,'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
+const workshopSource=gunzipSync(await readFile(new URL('./lot100-workshop.js.gz',import.meta.url))).toString('utf8');
+assert.equal(createHash('sha256').update(workshopSource).digest('hex'),'2d18e4e401dddc579903abac56b01cb031415b1b2d96e5c042df769fdc581072');
+const wctx=vm.createContext({});new vm.Script(workshopSource,{filename:'lot100-workshop.js'}).runInContext(wctx);
+assert.equal(wctx.MAWorkshop100.tools.length,40);
+const basic=wctx.MAWorkshop100.tools.filter(t=>t.kind==='text');assert.equal(basic.length,32);for(const t of basic)t.run(t.sample);
+const updated=replaceEmbedded(replaceEmbedded(main,'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n'+workshopSource+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
 const updatedAsset=replaceGpsAsset(asset);
 const article=JSON.parse(updated.match(/MA_EGE_ARTICLE_A4_SOURCE=("(?:\\.|[^"\\])*")/)[1]);
 const gps=JSON.parse(updatedAsset.match(/"\/monavenir-ege-gps-20261121-r1\.js":\[[^,]+,(?:true|false|\d+),("(?:\\.|[^"\\])*")/)[1]);

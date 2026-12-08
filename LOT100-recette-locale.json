@@ -1,0 +1,43 @@
+{
+  "scope": "Recette Chromium locale en mémoire ; profils fictifs, stockage simulé ; aucun accès à Supabase et aucun déploiement.",
+  "registry": 40,
+  "executedBasicTools": 32,
+  "checksPassed": 52,
+  "checksFailed": 0,
+  "notTested": [
+    {
+      "id": 11,
+      "reason": "moteur natif"
+    },
+    {
+      "id": 13,
+      "reason": "référentiel PCG authentique à raccorder"
+    },
+    {
+      "id": 23,
+      "reason": "import et annotation non testés"
+    },
+    {
+      "id": 25,
+      "reason": "laboratoire natif"
+    },
+    {
+      "id": 26,
+      "reason": "Python natif"
+    },
+    {
+      "id": 27,
+      "reason": "algorithmique native"
+    },
+    {
+      "id": 35,
+      "reason": "lecture audio non testée"
+    },
+    {
+      "id": 36,
+      "reason": "microphone non testé"
+    }
+  ],
+  "limits": "Les modules ont une portée initiale (par exemple SQL SELECT limité, géométrie triangle, glossaire local). La synchronisation serveur, les fonctions avancées, les politiques d'examen et la recette authentifiée de l'ensemble des écrans ne sont pas terminées. L'intégration au Worker n'a pas été exécutée dans un navigateur.",
+  "moduleSHA256": "2d18e4e401dddc579903abac56b01cb031415b1b2d96e5c042df769fdc581072"
+}
