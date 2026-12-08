@@ -1,0 +1,53 @@
+{
+  "scope": "Recette Chromium locale, données fictives, sans accès Supabase. Aucun déploiement.",
+  "regression": {
+    "passed": 52,
+    "failed": 0,
+    "notExecuted": 8
+  },
+  "additional": {
+    "passed": 12,
+    "failed": 0,
+    "notExecuted": 1,
+    "details": [
+      {
+        "id": 13,
+        "result": "3 contrôles : liens officiels PCG, import CSV fictif, recherche et rejet doublon. Nomenclature complète non embarquée."
+      },
+      {
+        "id": 23,
+        "result": "2 contrôles : annotation canvas, export PNG vérifié."
+      },
+      {
+        "id": 35,
+        "result": "API de synthèse appelée, navigateur indique lecture indisponible/interrompue. Lecture audible non vérifiée."
+      },
+      {
+        "id": 36,
+        "result": "Changement de profil contrôlé ; microphone non exécuté : getUserMedia indisponible en contexte local."
+      },
+      {
+        "id": 11,
+        "result": "Callback natif local vérifié, moteur historique non exécuté."
+      },
+      {
+        "id": 25,
+        "result": "Callback natif local vérifié, moteur historique non exécuté."
+      },
+      {
+        "id": 26,
+        "result": "Callback natif local vérifié, moteur historique non exécuté."
+      },
+      {
+        "id": 27,
+        "result": "Callback natif local vérifié, moteur historique non exécuté."
+      },
+      {
+        "result": "Aucune exception JS non interceptée."
+      }
+    ]
+  },
+  "nativeIntegration": "Modifications applicables aux deux sources Cloudflare réelles ; tests statiques des motifs réussis, navigateur intégré non testé.",
+  "auth": "Aucune branche Supabase isolée existante ; création soumise à confirmation tarifaire, non effectuée.",
+  "remaining": "Fonctions avancées E01–E05 non achevées ; pas de recette authentifiée. Pas de fusion ni de publication."
+}

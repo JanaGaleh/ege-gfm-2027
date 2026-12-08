@@ -5,6 +5,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import vm from 'node:vm';
 import {gunzipSync} from 'node:zlib';
+import {patchWorkshop} from './lot100-workshop-patch.mjs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 function lot100SynthesisParts(s){
@@ -140,7 +141,7 @@ function nativeShell(){
  const items=[['calc','student-calculator'],['lab','student-tools-hub'],['bac','student-simulator']];
  for(const [name,r] of items){if(name==='bac'&&!['Terminale','Première'].includes(profile().study_level||profile().academic_level))continue;if(hasRoute(r))panel.append(button(tr(name),()=>goSafe(r,'E04')))}
  const a=el('a',tr('table'));a.href='/tp-tableur.html';panel.append(a);
- if(window.MAWorkshop100){const host=el('div');host.className='lot100-workshop';const user=uid();const active=()=>eligible()&&uid()===user&&st.screen==='student-personal-hub';panel.append(el('p','Atelier de travail — brouillons locaux, sans synchronisation distante.'),host);workshopHost=host;workshopSession=window.MAWorkshop100.mount(host,{userId:user,allowed:()=>active(),native:id=>{if(!active())return;if(id===11)location.assign('/tp-tableur.html');else if([25,26,27].includes(id))goSafe('student-tools-hub','E04')}})}return panel}
+ if(window.MAWorkshop100){const host=el('div');host.className='lot100-workshop';const user=uid();const active=()=>eligible()&&uid()===user&&st.screen==='student-personal-hub';panel.append(el('p','Atelier de travail — brouillons locaux, sans synchronisation distante.'),host);workshopHost=host;workshopSession=window.MAWorkshop100.mount(host,{userId:user,allowed:()=>active(),native:id=>{if(!active())return;if(id===11)location.assign('/tp-tableur.html');else if([25,26,27].includes(id)){window.MAWorkshop100LabMode=({25:'web',26:'python',27:'algo'})[id];goSafe('student-tools-hub','E04')}}})}return panel}
  function clear(root){destroyWorkshop();delete root.dataset.lot100;for(const n of root.querySelectorAll(':scope > .lot100-frame,:scope > .lot100-panel'))n.remove()}
  function renderShell(){
   if(typeof st==='undefined')return;const root=document.getElementById('app');if(!root){destroyWorkshop();return}if(workshopHost&&!workshopHost.isConnected)destroyWorkshop();
@@ -185,17 +186,32 @@ function nativeShell(){
  const root=document.getElementById('app');if(root)new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
  document.addEventListener('click',schedule);window.addEventListener('pageshow',schedule);schedule();
 }
+function patchLabLaunch(src){
+ const from="frame.src='/laboratoire.html?embed=space&navigation=own&v=labo-maquette-20261121-r1';";
+ const to="const requestedMode=window.MAWorkshop100LabMode;delete window.MAWorkshop100LabMode;frame.src='/laboratoire.html?embed=space&navigation=own&v=labo-maquette-20261121-r1'+(['web','python','algo'].includes(requestedMode)?'&module='+requestedMode:'');";
+ if(src.split(from).length!==2)throw Error('Lancement laboratoire incompatible');return src.replace(from,()=>to);
+}
+function patchLabAsset(raw){
+ const pattern=/("\/laboratoire-ui-r1\.js":\[[^,]+,(?:true|false|\d+),)("(?:\\.|[^"\\])*")/;
+ const m=pattern.exec(raw);if(!m)throw Error('Asset laboratoire absent');let code=JSON.parse(m[2]);
+ const tail="editorValue(files.html);listProjects();run();mobile('editor');";
+ if(code.split(tail).length!==2)throw Error('Initialisation laboratoire incompatible');
+ code=code.replace(tail,()=> "editorValue(files.html);listProjects();const requestedMode=new URLSearchParams(location.search).get('module');if(['python','algo'].includes(requestedMode))setMode(requestedMode,false);else {setMode('web',false);run()}mobile('editor');");
+ return raw.slice(0,m.index)+m[1]+JSON.stringify(code)+raw.slice(m.index+m[0].length);
+}
+
 function stripMultipart(s){if(!s.startsWith('--'))return s;const separator=s.indexOf('\r\n\r\n');if(separator<0)throw Error('Multipart invalide');const boundary=s.slice(0,s.indexOf('\r\n'));const end=s.lastIndexOf('\r\n'+boundary+'--');if(end<0)throw Error('Fin multipart absente');const body=s.slice(separator+4,end);if(body.includes('\r\n'+boundary+'\r\n'))throw Error('Plusieurs modules : extraction manuelle nécessaire');return body}
 const [mainPath,assetPath,outPath]=process.argv.slice(2);
 if(!mainPath||!assetPath||!outPath)throw Error('Usage : node scripts/lot100-build.mjs main-worker.js assets05-worker.js dossier-sortie');
 const [main,asset]=await Promise.all([mainPath,assetPath].map(async p=>stripMultipart(await readFile(p,'utf8'))));
-const workshopSource=gunzipSync(await readFile(new URL('./lot100-workshop.js.gz',import.meta.url))).toString('utf8');
-assert.equal(createHash('sha256').update(workshopSource).digest('hex'),'2d18e4e401dddc579903abac56b01cb031415b1b2d96e5c042df769fdc581072');
+const originalWorkshopSource=gunzipSync(await readFile(new URL('./lot100-workshop.js.gz',import.meta.url))).toString('utf8');
+assert.equal(createHash('sha256').update(originalWorkshopSource).digest('hex'),'2d18e4e401dddc579903abac56b01cb031415b1b2d96e5c042df769fdc581072');
+const workshopSource=patchWorkshop(originalWorkshopSource);
 const wctx=vm.createContext({});new vm.Script(workshopSource,{filename:'lot100-workshop.js'}).runInContext(wctx);
 assert.equal(wctx.MAWorkshop100.tools.length,40);
 const basic=wctx.MAWorkshop100.tools.filter(t=>t.kind==='text');assert.equal(basic.length,32);for(const t of basic)t.run(t.sample);
-const updated=replaceEmbedded(replaceEmbedded(main,'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n'+workshopSource+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
-const updatedAsset=replaceGpsAsset(asset);
+const updated=replaceEmbedded(replaceEmbedded(patchLabLaunch(main),'MA_EGE_ARTICLE_A4_SOURCE',patchArticle),'MA306_NAV',s=>s+'\n'+workshopSource+'\n'+lot100Model.toString()+'\n('+nativeShell.toString()+')();');
+const updatedAsset=patchLabAsset(replaceGpsAsset(asset));
 const article=JSON.parse(updated.match(/MA_EGE_ARTICLE_A4_SOURCE=("(?:\\.|[^"\\])*")/)[1]);
 const gps=JSON.parse(updatedAsset.match(/"\/monavenir-ege-gps-20261121-r1\.js":\[[^,]+,(?:true|false|\d+),("(?:\\.|[^"\\])*")/)[1]);
 const nav=JSON.parse(updated.match(/MA306_NAV=("(?:\\.|[^"\\])*")/)[1]);
