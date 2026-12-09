@@ -1,0 +1,68 @@
+
+/* E02 Smart Learning V421: compact, accessible and scoped to the learning panel. */
+@media screen{
+html body #app[data-ma408] .ma408-panel .ma408-message:empty{display:none!important}
+html body #app[data-ma408] .ma408-panel .ma421-search{position:relative;display:flex!important;align-items:center;gap:7px;min-width:0;min-height:44px;box-sizing:border-box;margin:5px 0!important;padding:0 9px!important;border:1px solid #d7e1e9;border-radius:10px!important;background:#fff!important}
+html body #app[data-ma408] .ma421-search input{flex:1;min-width:0!important;width:auto!important;border:0!important;margin:0!important;padding:8px 0!important;min-height:44px;background:transparent!important;font-size:16px!important}
+#app[data-ma408] .ma421-search-icon{width:18px;height:18px;flex:none;color:#52657a}
+#app[data-ma408] .ma421-sort{position:relative;flex:none;border-inline-start:1px solid #e1eaf1}
+#app[data-ma408] .ma421-sort[hidden]{display:none!important}
+#app[data-ma408] .ma421-sort>summary{list-style:none;display:grid;place-items:center;width:44px;min-height:44px;color:#1677c8;cursor:pointer}
+#app[data-ma408] .ma421-sort>summary::-webkit-details-marker{display:none}
+#app[data-ma408] .ma421-sort>summary svg{width:21px;height:21px}
+#app[data-ma408] .ma421-sort-menu{position:absolute;inset-inline-end:0;top:100%;z-index:25;min-width:195px;max-width:calc(100vw - 32px);padding:5px;border:1px solid #e1eaf1;border-radius:14px;background:#fff;box-shadow:0 8px 24px #20364b18}
+#app[data-ma408] .ma421-sort-menu button{display:block;width:100%;min-height:44px;padding:8px;text-align:start;white-space:normal;background:#fff;border:0;border-radius:8px;color:#20364b;box-shadow:none}
+#app[data-ma408] .ma421-sort-menu button[aria-pressed=true]{color:#1768ac;background:#eef6fd;font-weight:650}
+html body #app[data-ma408] .ma408-panel .ma408-actions{gap:6px!important;padding:0!important;margin:5px 0!important}
+html body #app[data-ma408] .ma408-panel .ma408-actions button{min-height:44px!important;max-width:100%;font-size:13px!important;line-height:1.25!important;font-weight:600;padding:5px 12px!important;border:1px solid #d6e3ee!important;border-radius:24px!important;background:#fff!important;color:#1768ac!important;text-decoration:none!important;white-space:normal}
+html body #app[data-ma408] .ma408-panel .ma408-actions button:first-child{background:#1768ac!important;border-color:#1768ac!important;color:#fff!important}
+html body #app[data-ma408] .ma415-kpis{gap:5px!important;padding:5px 0!important;margin:4px 0!important;border:0!important}
+html body #app[data-ma408] .ma415-kpis .ma415-metric{display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0!important;min-height:51px!important;padding:6px 8px!important;background:color-mix(in srgb,var(--ma415-ink) 7%,white)!important;border:0!important;border-radius:10px!important;box-shadow:none!important;text-align:start}
+html body #app[data-ma408] .ma415-kpis .ma415-metric strong{color:var(--ma415-ink)!important;font-size:clamp(21px,3vw,32px)!important;line-height:1.05!important}
+html body #app[data-ma408] .ma415-kpis .ma415-metric span{font-size:13px!important;line-height:1.2!important;overflow-wrap:anywhere;color:#40556a!important}
+#app[data-ma408] .ma421-kpi-fold{border-bottom:1px solid #e1eaf1;margin:0 0 4px}
+#app[data-ma408] .ma421-kpi-fold>summary{min-height:44px;box-sizing:border-box;padding:11px 0;color:#1768ac;font-size:14px;font-weight:600;cursor:pointer}
+html[data-mb-role] body #app[data-ma408][data-ma416].ma-student-bento .screen .ma-simple-subject-grid button svg,html body #app[data-ma408][data-ma416] .screen .ma-simple-subject-grid button svg{color:var(--ma421-ink,#1677c8)!important;stroke:currentColor!important;background:var(--ma421-bg,#edf5fb)!important;border-radius:7px!important;box-sizing:content-box!important;width:19px!important;height:19px!important;padding:5px!important;max-width:19px!important;flex:none!important}
+html body #app[data-ma408][data-ma416] .screen .ma-simple-subject-grid>button::after{content:"";display:block;flex:none;width:6px;height:6px;border:solid #7890a5;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-inline-start:auto;margin-inline-end:2px}
+html[dir=rtl] body #app[data-ma408] .screen .ma-simple-subject-grid>button::after{transform:rotate(135deg)}
+#app[data-ma408] .ma421-search :is(input,summary,button):focus-visible{outline:2px solid #1677c8;outline-offset:1px}
+#app[data-ma408]:not([data-ma410]) .ma418-learning-details{border-block:1px solid #e1eaf1;margin:5px 0}
+#app[data-ma408]:not([data-ma410]) .ma418-learning-details>summary{min-height:44px;box-sizing:border-box;padding:10px 0;color:#1768ac;font-weight:600;cursor:pointer}
+}
+@media screen and (min-width:768px) and (max-width:1023px){
+#app[data-ma408] .ma415-kpis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))}
+#app[data-ma408] .ma415-status{grid-column:1/-1;font-size:13px;color:#52657a}
+#app[data-ma408] .ma415-vision{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:8px 0}
+#app[data-ma408] .ma415-vision>.ma415-status{grid-column:1/-1}
+#app[data-ma408] .ma415-illustration{max-width:120px}
+#app[data-ma408] .ma415-illustration svg{max-width:100%}
+#app[data-ma408] .ma415-section{min-width:0;border-bottom:1px solid #e1eaf1;padding:5px}
+#app[data-ma408] .ma415-chart{display:flex;align-items:end;overflow-x:auto;gap:4px}
+#app[data-ma408] .ma415-chart button.ma415-barcol{min-width:40px;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:4px;border:0;background:transparent}
+#app[data-ma408] .ma415-bar{width:22px;border-radius:3px 3px 0 0}
+#app[data-ma408] .ma415-track{height:5px;background:#e1eaf1}
+#app[data-ma408] .ma415-track span{display:block;height:100%}
+}
+@media screen and (max-width:767px),screen and (max-height:500px) and (max-width:950px) and (pointer:coarse){
+html body #app[data-ma408][data-ma418-phone]>[data-ma418-scroll].screen{overflow-y:auto!important;min-height:0!important;max-height:none!important;height:auto!important;padding:5px 10px 10px!important}
+html body #app[data-ma408][data-ma418-phone] .ma-simple-page{padding:0!important;margin:0!important;min-height:0!important}
+html body #app[data-ma408][data-ma418-phone] .ma-simple-heading{gap:4px!important;margin:0 0 4px!important;padding:0!important}
+html body #app[data-ma408][data-ma418-phone] .ma-simple-heading h1{font-size:calc(20px * var(--ma416-scale,1))!important;line-height:1.15!important;margin:0 0 2px!important}
+html body #app[data-ma408][data-ma418-phone] .ma-simple-heading p{font-size:12px!important;line-height:1.25!important}
+html body #app[data-ma408][data-ma418-phone] .ma-simple-back{min-width:32px!important;width:32px!important}
+html body #app[data-ma408][data-ma418-phone] .ma408-panel{margin:0!important;padding:0!important}
+html body #app[data-ma408][data-ma418-phone] .ma408-tabs{margin:0 0 3px!important;gap:2px!important}
+html body #app[data-ma408][data-ma418-phone] .ma408-tabs button{min-height:44px!important;padding:3px 1px!important;gap:2px!important;font-size:12px!important;line-height:1.15!important}
+html body #app[data-ma408][data-ma418-phone] .ma408-tabs svg{width:18px!important;height:18px!important}
+html body #app[data-ma408][data-ma418-phone] .ma415-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body #app[data-ma408][data-ma418-phone] .ma415-kpis .ma415-metric{min-height:48px!important;padding:5px 6px!important}
+html body #app[data-ma408][data-ma418-phone] .ma415-kpis .ma415-metric strong{font-size:calc(22px * var(--ma416-scale,1))!important}
+html body #app[data-ma408][data-ma418-phone] .ma415-kpis .ma415-metric span{font-size:calc(11px * var(--ma416-scale,1))!important}
+html body #app[data-ma408][data-ma418-phone] .ma408-panel .ma408-actions button{font-size:12px!important;padding-inline:9px!important}
+html[data-mb-role] body #app[data-ma408][data-ma418-phone].ma-student-bento .screen .ma-simple-subject-grid,html body #app[data-ma408][data-ma418-phone] .screen .ma-simple-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 10px!important;padding:0!important;margin:0!important}
+html[data-mb-role] body #app[data-ma408][data-ma418-phone].ma-student-bento .screen .ma-simple-subject-grid>button,html body #app[data-ma408][data-ma418-phone] .screen .ma-simple-subject-grid>button{min-height:44px!important;height:auto!important;gap:7px!important;padding:5px 2px!important;font-size:calc(13px * var(--ma416-scale,1))!important;line-height:1.2!important}
+html body #app[data-ma408][data-ma418-phone] .screen .ma-simple-subject-grid>button :is(span,strong){font-size:inherit!important;line-height:inherit!important}
+#app[data-ma408][data-ma418-phone] .ma409-other,#app[data-ma408][data-ma418-phone] .ma418-learning-details{padding:0!important;margin:3px 0!important}
+#app[data-ma408][data-ma418-phone] .ma409-other>summary,#app[data-ma408][data-ma418-phone] .ma418-learning-details>summary{font-size:13px!important;min-height:44px!important;padding:10px 0!important;box-sizing:border-box}
+}
+@media screen and (max-width:359px){html[data-mb-role] body #app[data-ma408][data-ma418-phone].ma-student-bento .screen .ma-simple-subject-grid,html body #app[data-ma408][data-ma418-phone] .screen .ma-simple-subject-grid{grid-template-columns:minmax(0,1fr)!important}}
