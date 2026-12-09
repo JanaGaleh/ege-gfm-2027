@@ -1,0 +1,33 @@
+
+/* V420 Smart Context Menu — single shared menu for student screens. */
+@media screen{
+#app[data-ma416] .ma416-more{position:relative}
+#app[data-ma416] .ma416-more>summary{border-radius:50%;transition:background .12s}
+#app[data-ma416] .ma416-more[open]>summary{background:#edf3f8}
+#app[data-ma416] .ma416-more[open]::before{content:"";position:fixed;inset:0;background:rgba(24,44,64,.065);pointer-events:none;z-index:38}
+html body #app[data-ma416] .ma416-more>.ma416-menu{position:absolute;inset-inline-end:0;top:calc(100% + 5px);width:min(330px,calc(100vw - 22px));min-width:0;max-height:min(78dvh,calc(100dvh - 84px));box-sizing:border-box;padding:8px 10px;border:1px solid #e5eaf0;border-radius:22px;background:#fff;box-shadow:0 12px 38px rgba(28,48,68,.15),0 2px 6px rgba(28,48,68,.045);z-index:51;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#app[data-ma416] .ma420-group{margin:0;padding:4px 0}
+#app[data-ma416] .ma420-group+.ma420-group{border-top:1px solid #e5eaf0}
+html body #app[data-ma416] .ma416-menu :is(button.ma420-row,summary.ma420-row){display:flex!important;align-items:center;gap:12px;min-height:44px!important;width:100%;box-sizing:border-box;margin:0!important;padding:8px 9px!important;border:0!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;font-size:15px!important;font-weight:500;line-height:1.25;color:#20364b!important;text-align:start;white-space:normal!important;cursor:pointer;list-style:none}
+#app[data-ma416] .ma420-row::-webkit-details-marker{display:none}
+#app[data-ma416] .ma420-row>svg{width:21px;height:21px;flex:0 0 21px;color:var(--ma420-ink,#52657a)}
+#app[data-ma416] .ma420-row>span.ma420-label{flex:1;min-width:0;overflow-wrap:anywhere}
+#app[data-ma416] .ma420-row>span.ma420-value{font-size:12px;color:#52657a;max-width:35%;text-align:end;overflow-wrap:anywhere}
+#app[data-ma416] .ma420-row>svg.ma420-arrow{width:15px;height:15px;flex-basis:15px;color:#7890a5}
+#app[data-ma416] [dir=rtl] .ma420-arrow,html[dir=rtl] #app[data-ma416] .ma420-arrow{transform:scaleX(-1)}
+#app[data-ma416] .ma420-sub[open]>summary>.ma420-arrow{transform:rotate(90deg)}
+#app[data-ma416] .ma420-sub{margin:0}
+#app[data-ma416] .ma420-subbody{margin:0 0 3px 0;padding:2px 0 2px 12px;border-inline-start:1px solid #e5eaf0}
+html body #app[data-ma416] .ma420-subbody button.ma420-row{font-size:14px!important;padding-block:6px!important}
+html body #app[data-ma416] .ma420-row:hover{background:#f3f6f9!important}
+#app[data-ma416] .ma420-row:focus-visible{outline:2px solid #1677c8;outline-offset:-2px}
+html body #app[data-ma416] .ma420-row[data-ma420-danger]{color:#c62939!important}
+#app[data-ma416] .ma420-row[data-ma420-danger]>svg{color:#c62939}
+#app[data-ma416] .ma420-row[aria-pressed=true]{background:#eef6fd!important;color:#1768ac!important}
+#app[data-ma416] .ma409-options,#app[data-ma416] .ma402-disclosure[open]>div{border-radius:16px!important;background:#fff!important;box-shadow:0 8px 26px #20364b18!important;border:1px solid #e5eaf0!important}
+}
+@media screen and (max-width:767px), screen and (max-height:500px) and (max-width:950px) and (pointer:coarse){
+html body #app[data-ma418-phone] .ma416-more>.ma416-menu{width:min(310px,calc(100vw - 20px));max-height:max(80px,calc(var(--ma418-height,100dvh) - var(--ma418-top,52px) - var(--ma418-bottom,56px) - 18px));border-radius:22px;padding:6px 8px}
+html body #app[data-ma418-phone] .ma416-menu :is(button.ma420-row,summary.ma420-row){font-size:14px!important;min-height:44px!important;gap:10px}
+}
+@media (prefers-reduced-motion:reduce){#app[data-ma416] .ma416-more>summary{transition:none}}
